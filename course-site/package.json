@@ -3,12 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "description": "Сайт для продажи и просмотра курса: регистрация, личный кабинет, плеер уроков, админка",
-  "main": "server.js",
-  "engines": { "node": ">=22.13" },
+  "main": "app.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "start": "node server.js",
-    "seed": "node server.js --seed",
-    "make-admin": "node server.js --make-admin",
+    "start": "node app.js",
+    "seed": "node app.js --seed",
+    "make-admin": "node app.js --make-admin",
     "test": "node --test"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^12.4.1"
   }
 }

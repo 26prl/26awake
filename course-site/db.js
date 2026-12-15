@@ -1,12 +1,24 @@
 "use strict";
-// База данных SQLite (встроенный модуль node:sqlite, Node.js 22.13+). Файл базы — data/course.db (или DB_PATH).
+// База данных SQLite. Файл базы — data/course.db (или DB_PATH).
+// На Node.js 22.13+ используется встроенный node:sqlite; на более старом Node (часто на обычном хостинге) —
+// пакет better-sqlite3 (ставится через npm install, интерфейс тот же).
 const fs = require("node:fs");
 const path = require("node:path");
-const { DatabaseSync } = require("node:sqlite");
+
+function openDatabase(file) {
+  if (!process.env.FORCE_BETTER_SQLITE) {
+    try { const { DatabaseSync } = require("node:sqlite"); return new DatabaseSync(file); } catch { /* нет node:sqlite */ }
+  }
+  let Better;
+  try { Better = require("better-sqlite3"); } catch {
+    throw new Error("Нужен Node.js 22.13+ или пакет better-sqlite3: выполните npm install в папке сайта.");
+  }
+  return new Better(file);
+}
 
 const file = process.env.DB_PATH || path.join(__dirname, "data", "course.db");
 if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
-const db = new DatabaseSync(file);
+const db = openDatabase(file);
 
 db.exec(`
 PRAGMA journal_mode = WAL;

@@ -428,14 +428,15 @@ function cli(args) {
   return false;
 }
 
-if (require.main === module) {
-  if (!cli(process.argv.slice(2))) {
-    run("DELETE FROM sessions WHERE expires_at < ?", Date.now());
-    http.createServer((req, res) => handle(req, res).catch((e) => {
-      console.error(e);
-      if (!res.headersSent) send(res, 500, "Ошибка сервера", { "Content-Type": "text/plain; charset=utf-8" });
-    })).listen(PORT, () => console.log(`Сайт курса: http://localhost:${PORT}`));
-  }
+function start() {
+  run("DELETE FROM sessions WHERE expires_at < ?", Date.now());
+  // На хостинге с Passenger (cPanel «Setup Node.js App») порт выбирает сам Passenger, listen() он перехватывает.
+  return http.createServer((req, res) => handle(req, res).catch((e) => {
+    console.error(e);
+    if (!res.headersSent) send(res, 500, "Ошибка сервера", { "Content-Type": "text/plain; charset=utf-8" });
+  })).listen(PORT, () => console.log(`Сайт курса: http://localhost:${PORT}`));
 }
 
-module.exports = { handle };
+if (require.main === module && !cli(process.argv.slice(2))) start();
+
+module.exports = { handle, start, cli };
