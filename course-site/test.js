@@ -98,3 +98,12 @@ test("ссылки на видео", () => {
   assert.ok(Number(exp) > Date.now() / 1000 + 3600);
   assert.doesNotMatch(String(markdown("<script>x</script> [a](javascript:x)")), /<script|href="javascript/);
 });
+
+test("резервная копия базы", () => {
+  const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cs-"));
+  const out = require("node:child_process").execFileSync(process.execPath, [path.join(__dirname, "app.js"), "--backup"],
+    { env: { ...process.env, DB_PATH: path.join(dir, "course.db") } }).toString();
+  assert.match(out, /Копия базы/);
+  assert.equal(fs.readdirSync(path.join(dir, "backups")).length, 1);
+});

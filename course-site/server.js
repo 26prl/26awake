@@ -16,6 +16,7 @@ const V = require("./views");
 const A = require("./admin-views");
 
 const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || undefined; // на хостинге Zone — адрес, который выдаёт панель (иначе все адреса)
 const SECURE = process.env.COOKIE_SECURE === "1" || (process.env.BASE_URL || "").startsWith("https://");
 const SESSION_DAYS = 30;
 
@@ -425,7 +426,21 @@ function cli(args) {
     return true;
   }
   if (args[0] === "--seed") { require("./seed")(); return true; }
+  if (args[0] === "--backup") { console.log(backup(Number(args[1]) || 14)); return true; }
   return false;
+}
+
+// Резервная копия базы: data/backups/course-ГГГГ-ММ-ДД.db, хранятся последние keep копий. Для cron: node app.js --backup
+function backup(keep = 14) {
+  const dbFile = process.env.DB_PATH || path.join(__dirname, "data", "course.db");
+  const dir = path.join(path.dirname(dbFile), "backups");
+  fs.mkdirSync(dir, { recursive: true });
+  const out = path.join(dir, `course-${new Date().toISOString().slice(0, 10)}.db`);
+  fs.rmSync(out, { force: true });
+  run("VACUUM INTO ?", out); // целостная копия даже во время работы сайта
+  const old = fs.readdirSync(dir).filter((f) => /^course-\d{4}-\d\d-\d\d\.db$/.test(f)).sort().slice(0, -keep);
+  for (const f of old) fs.rmSync(path.join(dir, f));
+  return `Копия базы: ${out}`;
 }
 
 function start() {
@@ -434,7 +449,7 @@ function start() {
   return http.createServer((req, res) => handle(req, res).catch((e) => {
     console.error(e);
     if (!res.headersSent) send(res, 500, "Ошибка сервера", { "Content-Type": "text/plain; charset=utf-8" });
-  })).listen(PORT, () => console.log(`Сайт курса: http://localhost:${PORT}`));
+  })).listen(PORT, HOST, () => console.log(`Сайт курса: http://${HOST || "localhost"}:${PORT}`));
 }
 
 if (require.main === module && !cli(process.argv.slice(2))) start();
