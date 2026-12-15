@@ -88,5 +88,13 @@ test("ссылки на видео", () => {
   assert.equal(videoEmbed("https://x.ru/a.mp4").type, "file");
   assert.equal(videoEmbed('<iframe src="https://kinescope.io/embed/q1"></iframe>').src, "https://kinescope.io/embed/q1");
   assert.equal(videoEmbed("javascript:alert(1)"), null);
+  // Bunny Stream: по ID из библиотеки и по ссылке; с ключом — подписанная ссылка
+  const id = "0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0";
+  assert.match(videoEmbed(id, { BUNNY_LIBRARY_ID: "123" }).src, /^https:\/\/iframe\.mediadelivery\.net\/embed\/123\/0b1c2d3e-[^?]+\?autoplay=false/);
+  assert.equal(videoEmbed(id, {}), null);
+  const signed = new URL(videoEmbed(`https://iframe.mediadelivery.net/embed/77/${id}`, { BUNNY_TOKEN_KEY: "k" }).src);
+  const exp = signed.searchParams.get("expires");
+  assert.equal(signed.searchParams.get("token"), require("node:crypto").createHash("sha256").update("k" + id + exp).digest("hex"));
+  assert.ok(Number(exp) > Date.now() / 1000 + 3600);
   assert.doesNotMatch(String(markdown("<script>x</script> [a](javascript:x)")), /<script|href="javascript/);
 });

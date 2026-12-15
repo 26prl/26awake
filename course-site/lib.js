@@ -102,9 +102,27 @@ function markdown(src) {
 
 // ---------- Видео: ссылка → встраиваемый плеер ----------
 // Поддерживаются YouTube, Vimeo, Kinescope, Rutube, VK Видео, прямые файлы .mp4/.webm и любой код <iframe>.
-function videoEmbed(input) {
+// Bunny Stream: ID видео (GUID) из библиотеки BUNNY_LIBRARY_ID или ссылка на плеер Bunny.
+// Если задан BUNNY_TOKEN_KEY (Stream → библиотека → Security → Embed view token authentication),
+// ссылка на плеер подписывается и действует BUNNY_TOKEN_HOURS часов (по умолчанию 6):
+//   token = SHA256_HEX(ключ + id видео + expires), expires — unix-время в секундах.
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function bunnyEmbed(library, id, env = process.env) {
+  if (!library || !GUID.test(id)) return null;
+  let src = `https://iframe.mediadelivery.net/embed/${encodeURIComponent(library)}/${id}`;
+  const params = new URLSearchParams({ autoplay: "false", preload: "true", responsive: "true" });
+  if (env.BUNNY_TOKEN_KEY) {
+    const expires = Math.floor(Date.now() / 1000) + 3600 * (Number(env.BUNNY_TOKEN_HOURS) || 6);
+    params.set("token", crypto.createHash("sha256").update(env.BUNNY_TOKEN_KEY + id + expires).digest("hex"));
+    params.set("expires", String(expires));
+  }
+  return { type: "iframe", src: `${src}?${params}` };
+}
+
+function videoEmbed(input, env = process.env) {
   let s = String(input || "").trim();
   if (!s) return null;
+  if (GUID.test(s)) return bunnyEmbed(env.BUNNY_LIBRARY_ID, s.toLowerCase(), env);
   const iframe = s.match(/<iframe[^>]+src=["']([^"']+)["']/i);
   if (iframe) s = iframe[1].replace(/&amp;/g, "&");
   let u;
@@ -127,6 +145,8 @@ function videoEmbed(input) {
   }
   if (/^(vk\.com|vkvideo\.ru)$/.test(host) && (m = (u.pathname + u.search).match(/video(-?\d+)_(\d+)/)))
     return { type: "iframe", src: `https://vk.com/video_ext.php?oid=${m[1]}&id=${m[2]}&hd=2` };
+  if (/^(iframe|player|video)\.mediadelivery\.net$/.test(host) && (m = u.pathname.match(/\/(?:embed|play)\/(\d+)\/([0-9a-f-]{36})/i)))
+    return bunnyEmbed(m[1], m[2].toLowerCase(), env);
   if (/\.(mp4|webm|ogg)$/i.test(u.pathname)) return { type: "file", src: u.href };
   return { type: "iframe", src: u.href };
 }
@@ -143,4 +163,4 @@ const ruDate = (s) => new Date(String(s).replace(" ", "T") + (String(s).includes
   .toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
 
 module.exports = { esc, raw, html, Raw, hashPassword, checkPassword, sha, token, parseCookies, cookie, EMAIL, normEmail,
-  SLUG, tooMany, markdown, videoEmbed, rub, plural, ruDate };
+  SLUG, tooMany, markdown, videoEmbed, bunnyEmbed, rub, plural, ruDate };

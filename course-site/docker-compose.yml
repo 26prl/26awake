@@ -1,0 +1,20 @@
+# Сайт + Caddy (сам получает HTTPS-сертификат). На сервере: заполните .env и запустите `docker compose up -d`.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      BASE_URL: https://${DOMAIN}
+    volumes:
+      - ./data:/app/data          # база: копируйте эту папку для бэкапа
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${DOMAIN} --to app:3000
+    volumes:
+      - caddy:/data
+    depends_on: [app]
+volumes:
+  caddy:

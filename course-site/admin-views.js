@@ -123,8 +123,8 @@ function lessonEdit({ csrf, lesson, course }) {
         <label>Длительность <span class="muted">(например «12 мин»)</span><input name="duration" value="${lesson.duration}" maxlength="40"></label>
       </div>
       <label>Видео — ссылка или код вставки
-        <span class="muted">(YouTube, Vimeo, Kinescope, Rutube, VK Видео, файл .mp4 или &lt;iframe&gt;)</span>
-        <input name="video_url" value="${lesson.video_url}" placeholder="https://kinescope.io/…"></label>
+        <span class="muted">(ID видео из Bunny Stream, ссылка на плеер Bunny, YouTube, Vimeo, Kinescope, Rutube, VK Видео, .mp4 или &lt;iframe&gt;)</span>
+        <input name="video_url" value="${lesson.video_url}" placeholder="ID видео в Bunny Stream, например 0b1c2d3e-…"></label>
       <label>Текст урока, задания, материалы <span class="muted">(Markdown; ссылки на файлы: [Конспект](https://…))</span>
         <textarea name="body" rows="14">${lesson.body}</textarea></label>
       <label class="check"><input type="checkbox" name="is_free" value="1" ${lesson.is_free ? raw("checked") : ""}> Бесплатный урок (открыт всем, для знакомства с курсом)</label>
