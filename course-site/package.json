@@ -1,0 +1,14 @@
+{
+  "name": "course-site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Сайт для продажи и просмотра курса: регистрация, личный кабинет, плеер уроков, админка",
+  "main": "server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node server.js --seed",
+    "make-admin": "node server.js --make-admin",
+    "test": "node --test"
+  }
+}
